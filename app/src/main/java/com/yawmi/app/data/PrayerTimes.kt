@@ -22,15 +22,39 @@ enum class Prayer(val ar: String) {
     ISHA("العشاء")
 }
 
-data class Location(val name: String, val lat: Double, val lon: Double)
+data class Location(
+    val name: String,
+    val lat: Double,
+    val lon: Double,
+    val fajrAngle: Double = 19.5,
+    val ishaAngle: Double = 17.5,
+    val sunriseAngle: Double = 0.833,
+    val maghribAngle: Double = 0.833,
+    /** إسقاط الثواني (بدل التقريب) كما تفعل أغلب تطبيقات المواقيت. */
+    val floorMinutes: Boolean = false,
+    /** تعديل بالدقائق لكل صلاة لمطابقة تطبيق أو جدول معيّن. */
+    val offsets: Map<Prayer, Int> = emptyMap()
+)
 
 data class NextPrayer(val prayer: Prayer, val time: LocalDateTime)
 
 /**
- * حساب مواقيت الصلاة محليًا بدون إنترنت (طريقة الهيئة المصرية: الفجر 19.5° والعشاء 17.5°).
+ * حساب مواقيت الصلاة محليًا بدون إنترنت.
+ * إربد: الفجر 18° والعشاء 18° (المعتمد في الأردن)، والعصر بظل المثل.
  */
 object PrayerTimes {
     val Cairo = Location("القاهرة", 30.0444, 31.2357)
+    /** معايَرة على جدول تطبيق «نور» لإربد (٧ و٨ ديسمبر ٢٠٢٦، ١٢ فبراير و١٨ يونيو ٢٠٢٧). */
+    val Irbid = Location(
+        "إربد", 32.5556, 35.8500,
+        fajrAngle = 18.0, ishaAngle = 18.0,
+        sunriseAngle = 0.9, maghribAngle = 1.0,
+        floorMinutes = true,
+        offsets = mapOf(
+            Prayer.SUNRISE to -5, Prayer.DHUHR to 1, Prayer.ASR to 1,
+            Prayer.MAGHRIB to 6, Prayer.ISHA to 1
+        )
+    )
 
     private val fard = listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)
 
@@ -68,15 +92,17 @@ object PrayerTimes {
         val asrAngle = -deg(atan(1.0 / (1.0 + tan(rad(abs(loc.lat - decl))))))
 
         val hours = mapOf(
-            Prayer.FAJR to noon - t(19.5),
-            Prayer.SUNRISE to noon - t(0.833),
+            Prayer.FAJR to noon - t(loc.fajrAngle),
+            Prayer.SUNRISE to noon - t(loc.sunriseAngle),
             Prayer.DHUHR to noon,
             Prayer.ASR to noon + t(asrAngle),
-            Prayer.MAGHRIB to noon + t(0.833),
-            Prayer.ISHA to noon + t(17.5)
+            Prayer.MAGHRIB to noon + t(loc.maghribAngle),
+            Prayer.ISHA to noon + t(loc.ishaAngle)
         )
-        return hours.mapValues { (_, h) ->
-            val minutes = Math.round(fix(h, 24.0) * 60).toInt()
+        return hours.mapValues { (p, h) ->
+            val raw = fix(h, 24.0) * 60
+            val base = if (loc.floorMinutes) floor(raw).toInt() else Math.round(raw).toInt()
+            val minutes = base + (loc.offsets[p] ?: 0)
             date.atStartOfDay().plusMinutes(minutes.toLong())
         }
     }

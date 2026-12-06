@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
+import com.yawmi.app.ui.AdhkarScreen
 import com.yawmi.app.ui.AudioScreen
+import com.yawmi.app.ui.DuasScreen
 import com.yawmi.app.ui.Gold
 import com.yawmi.app.ui.GlassBackground
 import com.yawmi.app.ui.GlassBox
@@ -52,6 +54,7 @@ import com.yawmi.app.ui.MoreScreen
 import com.yawmi.app.ui.QuranScreen
 import com.yawmi.app.ui.StoriesScreen
 import com.yawmi.app.ui.TafsirScreen
+import com.yawmi.app.ui.TahfeezScreen
 import com.yawmi.app.ui.TasbeehScreen
 import com.yawmi.app.ui.UiFont
 import com.yawmi.app.widget.PrayerWidget
@@ -85,7 +88,7 @@ private val tabs = listOf(
 @Composable
 fun YawmiApp() {
     var tab by remember { mutableIntStateOf(0) }
-    // الشاشة الفرعية المفتوحة من «المزيد» (null = لا شيء)
+    // الشاشة الفرعية المفتوحة من «المزيد» أو من اختصارات الرئيسية (null = لا شيء)
     var route by remember { mutableStateOf<String?>(null) }
     // موضع فتح المصحف مباشرة (سورة من 1، آية من 0) عند المتابعة من الختمة
     var quranStart by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -102,15 +105,21 @@ fun YawmiApp() {
                         quranStart = s to a
                         route = "quran"
                     }
+                    "tahfeez" -> TahfeezScreen(pad) { route = null }
                     "audio" -> AudioScreen(pad) { route = null }
                     "tafsir" -> TafsirScreen(pad) { route = null }
                     "hadith" -> HadithScreen(pad) { route = null }
                     "stories" -> StoriesScreen(pad) { route = null }
+                    "adhkar" -> AdhkarScreen(pad) { route = null }
+                    "duas" -> DuasScreen(pad) { route = null }
                     else -> Unit
                 }
             } else {
                 when (tab) {
-                    0 -> HomeScreen(pad)
+                    0 -> HomeScreen(pad) {
+                        quranStart = null
+                        route = it
+                    }
                     1 -> TasbeehScreen(pad)
                     else -> MoreScreen(pad) {
                         quranStart = null

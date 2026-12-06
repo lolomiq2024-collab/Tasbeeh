@@ -20,10 +20,12 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -58,7 +60,7 @@ fun MoreScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
             listOf(
                 Entry("القرآن الكريم", Icons.Filled.MenuBook, "quran"),
                 Entry("ختمة القرآن", Icons.Filled.TaskAlt, "khatma"),
-                Entry("التحفيظ", Icons.Filled.School),
+                Entry("التحفيظ", Icons.Filled.School, "tahfeez"),
                 Entry("القرآن المسموع", Icons.Filled.Headphones, "audio"),
                 Entry("التفسير", Icons.Filled.AutoStories, "tafsir")
             ),
@@ -69,6 +71,8 @@ fun MoreScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
             listOf(
                 Entry("الحديث الشريف", Icons.Filled.Description, "hadith"),
                 Entry("قصص الأنبياء", Icons.Filled.Bookmarks, "stories"),
+                Entry("الأذكار", Icons.Filled.Spa, "adhkar"),
+                Entry("الأدعية", Icons.Filled.Favorite, "duas"),
                 Entry("الأذان", Icons.Filled.NotificationsActive)
             ),
             3, onOpen

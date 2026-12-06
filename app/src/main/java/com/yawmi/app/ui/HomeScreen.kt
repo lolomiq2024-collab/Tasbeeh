@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
@@ -60,7 +58,7 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 @Composable
-fun HomeScreen(padding: PaddingValues) {
+fun HomeScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
@@ -190,11 +188,11 @@ fun HomeScreen(padding: PaddingValues) {
         Text("الاختصارات", color = Gold, fontFamily = TitleFont, fontSize = 20.sp)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Shortcut("القرآن الكريم", Icons.Filled.MenuBook, Modifier.weight(1f))
-            Shortcut("المسموع", Icons.Filled.Headphones, Modifier.weight(1f))
-            Shortcut("التفسير", Icons.Filled.AutoStories, Modifier.weight(1f))
-            Shortcut("الأذكار", Icons.Filled.Spa, Modifier.weight(1f))
-            Shortcut("الأدعية", Icons.Filled.Favorite, Modifier.weight(1f))
+            Shortcut("القرآن الكريم", Icons.Filled.MenuBook, Modifier.weight(1f)) { onOpen("quran") }
+            Shortcut("المسموع", Icons.Filled.Headphones, Modifier.weight(1f)) { onOpen("audio") }
+            Shortcut("التفسير", Icons.Filled.AutoStories, Modifier.weight(1f)) { onOpen("tafsir") }
+            Shortcut("الأذكار", Icons.Filled.Spa, Modifier.weight(1f)) { onOpen("adhkar") }
+            Shortcut("الأدعية", Icons.Filled.Favorite, Modifier.weight(1f)) { onOpen("duas") }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -225,11 +223,8 @@ private fun Colon() {
 }
 
 @Composable
-private fun Shortcut(title: String, icon: ImageVector, modifier: Modifier) {
-    val ctx = LocalContext.current
-    GlassBox(modifier.height(92.dp), radius = 22.dp, alpha = 0.14f, onClick = {
-        Toast.makeText(ctx, "قريبًا", Toast.LENGTH_SHORT).show()
-    }) {
+private fun Shortcut(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    GlassBox(modifier.height(92.dp), radius = 22.dp, alpha = 0.14f, onClick = onClick) {
         Column(
             Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,

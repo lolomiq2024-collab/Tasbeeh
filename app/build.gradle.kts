@@ -16,7 +16,21 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        create("yawmi") {
+            storeFile = rootProject.file("signing/yawmi.keystore")
+            storePassword = "yawmi2026"
+            keyAlias = "yawmi"
+            keyPassword = "yawmi2026"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            if (rootProject.file("signing/yawmi.keystore").exists()) {
+                signingConfig = signingConfigs.getByName("yawmi")
+            }
+        }
         release {
             isMinifyEnabled = false
         }

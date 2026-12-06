@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Headphones
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,10 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class Entry(val title: String, val icon: ImageVector)
+/** [route] فارغ يعني أن القسم لم يُنفَّذ بعد فيعرض «قريبًا». */
+private data class Entry(val title: String, val icon: ImageVector, val route: String? = null)
 
 @Composable
-fun MoreScreen(padding: PaddingValues) {
+fun MoreScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
@@ -51,33 +52,33 @@ fun MoreScreen(padding: PaddingValues) {
         Spacer(Modifier.height(10.dp))
         Text("المزيد", color = Color.White, fontFamily = TitleFont, fontSize = 28.sp)
         Spacer(Modifier.height(16.dp))
-        Section("إنجازك", listOf(Entry("التقدم والنقاط", Icons.Filled.EmojiEvents)), columns = 1)
+        Section("إنجازك", listOf(Entry("التقدم والنقاط", Icons.Filled.EmojiEvents)), 1, onOpen)
         Section(
             "القرآن الكريم",
             listOf(
-                Entry("القرآن الكريم", Icons.Filled.MenuBook),
-                Entry("ختمة القرآن", Icons.Filled.TaskAlt),
+                Entry("القرآن الكريم", Icons.Filled.MenuBook, "quran"),
+                Entry("ختمة القرآن", Icons.Filled.TaskAlt, "khatma"),
                 Entry("التحفيظ", Icons.Filled.School),
-                Entry("القرآن المسموع", Icons.Filled.Headphones),
-                Entry("التفسير", Icons.Filled.AutoStories)
+                Entry("القرآن المسموع", Icons.Filled.Headphones, "audio"),
+                Entry("التفسير", Icons.Filled.AutoStories, "tafsir")
             ),
-            columns = 3
+            3, onOpen
         )
         Section(
             "العلوم الشرعية",
             listOf(
-                Entry("الحديث الشريف", Icons.Filled.Description),
-                Entry("قصص الأنبياء", Icons.Filled.Bookmarks),
+                Entry("الحديث الشريف", Icons.Filled.Description, "hadith"),
+                Entry("قصص الأنبياء", Icons.Filled.Bookmarks, "stories"),
                 Entry("الأذان", Icons.Filled.NotificationsActive)
             ),
-            columns = 3
+            3, onOpen
         )
         Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun Section(title: String, items: List<Entry>, columns: Int) {
+private fun Section(title: String, items: List<Entry>, columns: Int, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Text(title, color = Gold, fontFamily = TitleFont, fontSize = 20.sp)
     Spacer(Modifier.height(10.dp))
@@ -87,7 +88,14 @@ private fun Section(title: String, items: List<Entry>, columns: Int) {
                 GlassBox(
                     Modifier.weight(1f).height(if (columns == 1) 96.dp else 120.dp),
                     radius = 24.dp, alpha = 0.14f,
-                    onClick = { Toast.makeText(ctx, "قريبًا", Toast.LENGTH_SHORT).show() }
+                    onClick = {
+                        val r = e.route
+                        if (r == null) {
+                            Toast.makeText(ctx, "قريبًا", Toast.LENGTH_SHORT).show()
+                        } else {
+                            onOpen(r)
+                        }
+                    }
                 ) {
                     Column(
                         Modifier.align(Alignment.Center),

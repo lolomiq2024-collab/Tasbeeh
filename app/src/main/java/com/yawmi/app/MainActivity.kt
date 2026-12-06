@@ -2,6 +2,7 @@ package com.yawmi.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Home
@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,12 +41,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
-import com.yawmi.app.ui.Emerald900
+import com.yawmi.app.ui.AudioScreen
 import com.yawmi.app.ui.Gold
 import com.yawmi.app.ui.GlassBackground
 import com.yawmi.app.ui.GlassBox
+import com.yawmi.app.ui.HadithScreen
 import com.yawmi.app.ui.HomeScreen
+import com.yawmi.app.ui.KhatmaScreen
 import com.yawmi.app.ui.MoreScreen
+import com.yawmi.app.ui.QuranScreen
+import com.yawmi.app.ui.StoriesScreen
+import com.yawmi.app.ui.TafsirScreen
 import com.yawmi.app.ui.TasbeehScreen
 import com.yawmi.app.ui.UiFont
 import com.yawmi.app.widget.PrayerWidget
@@ -79,13 +85,38 @@ private val tabs = listOf(
 @Composable
 fun YawmiApp() {
     var tab by remember { mutableIntStateOf(0) }
+    // الشاشة الفرعية المفتوحة من «المزيد» (null = لا شيء)
+    var route by remember { mutableStateOf<String?>(null) }
+    // موضع فتح المصحف مباشرة (سورة من 1، آية من 0) عند المتابعة من الختمة
+    var quranStart by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
     GlassBackground {
         Box(Modifier.statusBarsPadding()) {
             val pad = PaddingValues(bottom = 112.dp)
-            when (tab) {
-                0 -> HomeScreen(pad)
-                1 -> TasbeehScreen(pad)
-                else -> MoreScreen(pad)
+            val r = route
+            if (r != null) {
+                BackHandler { route = null }
+                when (r) {
+                    "quran" -> QuranScreen(pad, quranStart?.first, quranStart?.second ?: 0) { route = null }
+                    "khatma" -> KhatmaScreen(pad, { route = null }) { s, a ->
+                        quranStart = s to a
+                        route = "quran"
+                    }
+                    "audio" -> AudioScreen(pad) { route = null }
+                    "tafsir" -> TafsirScreen(pad) { route = null }
+                    "hadith" -> HadithScreen(pad) { route = null }
+                    "stories" -> StoriesScreen(pad) { route = null }
+                    else -> Unit
+                }
+            } else {
+                when (tab) {
+                    0 -> HomeScreen(pad)
+                    1 -> TasbeehScreen(pad)
+                    else -> MoreScreen(pad) {
+                        quranStart = null
+                        route = it
+                    }
+                }
             }
         }
         GlassBox(
@@ -100,7 +131,7 @@ fun YawmiApp() {
         ) {
             Row(Modifier.fillMaxWidth().fillMaxHeight()) {
                 tabs.forEachIndexed { i, t ->
-                    val on = i == tab
+                    val on = i == tab && route == null
                     Column(
                         Modifier
                             .weight(1f)
@@ -108,7 +139,10 @@ fun YawmiApp() {
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
-                            ) { tab = i },
+                            ) {
+                                tab = i
+                                route = null
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
                     ) {

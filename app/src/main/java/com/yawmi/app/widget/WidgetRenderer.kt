@@ -30,7 +30,7 @@ object WidgetRenderer {
     fun render(context: Context): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val loc = PrayerTimes.Cairo
+        val loc = PrayerTimes.Irbid
         val now = LocalDateTime.now()
         val next = PrayerTimes.next(now, loc)
         val today = PrayerTimes.compute(now.toLocalDate(), loc)

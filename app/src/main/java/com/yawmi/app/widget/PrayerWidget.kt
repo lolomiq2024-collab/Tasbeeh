@@ -1,6 +1,7 @@
 package com.yawmi.app.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -27,7 +28,7 @@ class PrayerWidget : GlanceAppWidget() {
                 contentScale = ContentScale.Fit,
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .clickable(actionStartActivity<MainActivity>())
+                    .clickable(actionStartActivity(Intent(context, MainActivity::class.java)))
             )
         }
     }

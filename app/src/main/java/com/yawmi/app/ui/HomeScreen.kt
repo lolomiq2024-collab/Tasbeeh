@@ -67,7 +67,7 @@ fun HomeScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
             delay(1000)
         }
     }
-    val loc = PrayerTimes.Cairo
+    val loc = PrayerTimes.Irbid
     val date = now.toLocalDate()
     val schedule = remember(date) { PrayerTimes.compute(date, loc) }
     val next = PrayerTimes.next(now.withNano(0), loc)

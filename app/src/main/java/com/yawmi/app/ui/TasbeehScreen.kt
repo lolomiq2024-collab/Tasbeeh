@@ -1,6 +1,6 @@
 package com.yawmi.app.ui
 
-import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -21,15 +21,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -38,111 +42,209 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yawmi.app.data.DhikrItem
+import com.yawmi.app.data.DhikrStore
+import com.yawmi.app.data.Haptics
 import com.yawmi.app.data.ar
+import com.yawmi.app.data.tr
+import java.time.LocalDate
 import kotlinx.coroutines.launch
-
-private data class Dhikr(val text: String, val target: Int)
-
-private val dhikrs = listOf(
-    Dhikr("سُبْحَانَ ٱللَّهِ", 33),
-    Dhikr("ٱلْحَمْدُ لِلَّهِ", 33),
-    Dhikr("ٱللَّهُ أَكْبَرُ", 34),
-    Dhikr("لَا إِلَٰهَ إِلَّا ٱللَّهُ", 100)
-)
 
 @Composable
 fun TasbeehScreen(padding: PaddingValues) {
     val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("tasbeeh", Context.MODE_PRIVATE) }
-    val counts = remember { mutableStateListOf(*Array(dhikrs.size) { prefs.getInt("c$it", 0) }) }
-    val rounds = remember { mutableStateListOf(*Array(dhikrs.size) { prefs.getInt("r$it", 0) }) }
-    val totals = remember { mutableStateListOf(*Array(dhikrs.size) { prefs.getInt("t$it", 0) }) }
+    val items = remember { mutableStateListOf<DhikrItem>().apply { addAll(DhikrStore.load(ctx)) } }
     var sel by remember { mutableIntStateOf(0) }
-    val haptic = LocalHapticFeedback.current
+    var showForm by remember { mutableStateOf(false) }
+    var editId by remember { mutableStateOf<Long?>(null) }
+    var askMove by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shift = remember { Animatable(0f) }
 
-    fun save(i: Int) {
-        prefs.edit().putInt("c$i", counts[i]).putInt("r$i", rounds[i]).putInt("t$i", totals[i]).apply()
+    fun closeForm() {
+        showForm = false
+        editId = null
     }
 
     fun tap() {
-        counts[sel] = counts[sel] + 1
-        totals[sel] = totals[sel] + 1
-        if (counts[sel] >= dhikrs[sel].target) {
-            counts[sel] = 0
-            rounds[sel] = rounds[sel] + 1
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        } else {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val i = sel.coerceIn(0, items.lastIndex)
+        val todayStr = LocalDate.now().toString()
+        var d = items[i]
+        if (d.day != todayStr) d = d.copy(day = todayStr, today = 0)
+        d = d.copy(count = d.count + 1, total = d.total + 1, today = d.today + 1)
+        var goalHit = false
+        if (d.goal > 0 && d.count >= d.goal) {
+            d = d.copy(count = 0, rounds = d.rounds + 1)
+            goalHit = true
         }
-        save(sel)
+        val dailyHit = d.dailyGoal > 0 && d.today == d.dailyGoal
+        items[i] = d
+        DhikrStore.save(ctx, items)
+
+        val level = when {
+            dailyHit -> d.vibDaily
+            goalHit -> d.vibGoal
+            else -> d.vibPress
+        }
+        Haptics.buzz(ctx, level, dailyHit || goalHit)
+        if ((dailyHit || goalHit) && d.sound) Haptics.beep()
+
+        val move = when {
+            dailyHit && d.onDaily != 2 -> d.onDaily
+            goalHit -> d.onGoal
+            else -> 2
+        }
+        if (i < items.lastIndex) {
+            if (move == 0) sel = i + 1 else if (move == 1) askMove = true
+        }
         scope.launch {
             shift.snapTo(0f)
             shift.animateTo(1f, tween(220))
         }
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tap() }
-            .padding(padding)
-    ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("السبحة", color = Color.White, fontFamily = TitleFont, fontSize = 28.sp, modifier = Modifier.weight(1f))
-                GlassBox(Modifier.size(46.dp), radius = 23.dp, alpha = 0.18f, onClick = {
-                    counts[sel] = 0; rounds[sel] = 0; totals[sel] = 0; save(sel)
-                }) {
-                    Icon(Icons.Filled.Refresh, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
+    if (showForm) {
+        val editing = items.firstOrNull { it.id == editId }
+        BackHandler { closeForm() }
+        AddDhikrScreen(
+            padding = padding,
+            initial = editing,
+            onSave = { d ->
+                val idx = items.indexOfFirst { it.id == d.id }
+                if (idx >= 0) {
+                    items[idx] = d
+                } else {
+                    items.add(d)
+                    sel = items.lastIndex
                 }
-            }
-            Spacer(Modifier.height(14.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(dhikrs) { i, d ->
-                    GlassBox(radius = 22.dp, alpha = if (i == sel) 0.32f else 0.10f, onClick = { sel = i }) {
-                        Text(
-                            d.text, color = if (i == sel) GoldSoft else Color.White,
-                            fontFamily = QuranFont, fontWeight = FontWeight.Bold, fontSize = 17.sp,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
+                DhikrStore.save(ctx, items)
+                closeForm()
+            },
+            onDelete = if (editing != null && items.size > 1) {
+                {
+                    items.removeAll { it.id == editing.id }
+                    sel = sel.coerceIn(0, items.lastIndex)
+                    DhikrStore.save(ctx, items)
+                    closeForm()
                 }
-            }
-            Row(Modifier.fillMaxSize()) {
-                // العدّاد
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+            } else null,
+            onBack = { closeForm() }
+        )
+    } else {
+        val i = sel.coerceIn(0, items.lastIndex)
+        val cur = items[i]
+        val todayStr = LocalDate.now().toString()
+        val todayCount = if (cur.day == todayStr) cur.today else 0
+        val titleFont = if (cur.quranic) QuranFont else UiFont
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tap() }
+                .padding(padding)
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        dhikrs[sel].text, color = GoldSoft, fontFamily = QuranFont, fontWeight = FontWeight.Bold,
-                        fontSize = 38.sp, textAlign = TextAlign.Center, lineHeight = 56.sp
+                        tr("السبحة"), color = Color.White, fontFamily = TitleFont, fontSize = 28.sp,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.height(36.dp))
-                    Text("العدد", color = Color.White.copy(0.7f), fontFamily = UiFont, fontSize = 15.sp)
-                    Text(counts[sel].ar(), color = Color.White, fontFamily = TitleFont, fontSize = 96.sp)
-                    Text("من ${dhikrs[sel].target.ar()}", color = Color.White.copy(0.85f), fontFamily = UiFont, fontSize = 17.sp)
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        "الدورات ${rounds[sel].ar()} – الإجمالي ${totals[sel].ar()}",
-                        color = Color.White.copy(0.6f), fontFamily = UiFont, fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(30.dp))
-                    Text("اضغط في أي مكان للعدّ", color = Gold.copy(0.8f), fontFamily = UiFont, fontSize = 12.sp)
+                    GlassBox(Modifier.size(46.dp), radius = 23.dp, alpha = 0.18f, onClick = {
+                        editId = null
+                        showForm = true
+                    }) {
+                        Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
+                    }
+                    GlassBox(Modifier.size(46.dp), radius = 23.dp, alpha = 0.18f, onClick = {
+                        editId = cur.id
+                        showForm = true
+                    }) {
+                        Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
+                    }
+                    GlassBox(Modifier.size(46.dp), radius = 23.dp, alpha = 0.18f, onClick = {
+                        items[i] = cur.copy(count = 0, rounds = 0, total = 0, today = 0)
+                        DhikrStore.save(ctx, items)
+                    }) {
+                        Icon(Icons.Filled.Refresh, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
+                    }
                 }
-                Beads(Modifier.width(96.dp).fillMaxHeight(), shift.value, counts[sel])
+                Spacer(Modifier.height(14.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(items, key = { _, d -> d.id }) { idx, d ->
+                        GlassBox(radius = 22.dp, alpha = if (idx == i) 0.32f else 0.10f, onClick = { sel = idx }) {
+                            Text(
+                                d.title, color = if (idx == i) GoldSoft else Color.White,
+                                fontFamily = if (d.quranic) QuranFont else UiFont,
+                                fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxSize()) {
+                    // العدّاد
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            cur.title, color = GoldSoft, fontFamily = titleFont, fontWeight = FontWeight.Bold,
+                            fontSize = if (cur.quranic) 38.sp else 30.sp, textAlign = TextAlign.Center,
+                            lineHeight = if (cur.quranic) 56.sp else 44.sp
+                        )
+                        Spacer(Modifier.height(36.dp))
+                        Text(cur.count.ar(), color = Color.White, fontFamily = TitleFont, fontSize = 96.sp)
+                        if (cur.goal > 0) {
+                            Text(
+                                "${tr("من")} ${cur.goal.ar()}", color = Color.White.copy(0.85f),
+                                fontFamily = UiFont, fontSize = 17.sp
+                            )
+                        }
+                        val parts = ArrayList<String>()
+                        if (cur.showRounds) parts.add("${tr("الدورات")} ${cur.rounds.ar()}")
+                        if (cur.showTotal) parts.add("${tr("الإجمالي")} ${cur.total.ar()}")
+                        if (cur.showDaily) parts.add("${tr("اليوم")} ${todayCount.ar()}")
+                        if (parts.isNotEmpty()) {
+                            Spacer(Modifier.height(14.dp))
+                            Text(
+                                parts.joinToString(" – "), color = Color.White.copy(0.6f),
+                                fontFamily = UiFont, fontSize = 13.sp, textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    Beads(Modifier.width(96.dp).fillMaxHeight(), shift.value, cur.count)
+                }
             }
+        }
+
+        if (askMove) {
+            AlertDialog(
+                onDismissRequest = { askMove = false },
+                title = { Text(tr("الانتقال للذِكر التالي؟"), color = Color.White, fontFamily = UiFont) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (sel < items.lastIndex) sel += 1
+                        askMove = false
+                    }) { Text(tr("نعم"), color = Gold, fontFamily = UiFont, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { askMove = false }) {
+                        Text(tr("لا"), color = Color.White, fontFamily = UiFont)
+                    }
+                },
+                containerColor = Emerald800
+            )
         }
     }
 }

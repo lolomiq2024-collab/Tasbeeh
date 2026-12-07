@@ -8,11 +8,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -25,7 +31,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yawmi.app.R
+import com.yawmi.app.data.AppSettings
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -44,14 +52,30 @@ val QuranFont = FontFamily(
     Font(R.font.amiri_bold, FontWeight.Bold)
 )
 
-/** خط العناوين (كوفي) */
-val TitleFont = FontFamily(Font(R.font.reemkufi_bold, FontWeight.Bold))
+private val KufiFamily = FontFamily(
+    Font(R.font.reemkufi_bold, FontWeight.Normal),
+    Font(R.font.reemkufi_bold, FontWeight.Bold)
+)
 
-/** خط الواجهة */
-val UiFont = FontFamily(
+private val CairoFamily = FontFamily(
     Font(R.font.cairo_regular, FontWeight.Normal),
     Font(R.font.cairo_bold, FontWeight.Bold)
 )
+
+/** خط العناوين: كوفي افتراضيًا، ويتبع اختيار المستخدم في الإعدادات (أميري / كوفي). */
+val TitleFont: FontFamily
+    get() = when (AppSettings.font) {
+        "amiri" -> QuranFont
+        else -> KufiFamily
+    }
+
+/** خط الواجهة: القاهرة افتراضيًا، ويتبع اختيار المستخدم في الإعدادات. */
+val UiFont: FontFamily
+    get() = when (AppSettings.font) {
+        "amiri" -> QuranFont
+        "kufi" -> KufiFamily
+        else -> CairoFamily
+    }
 
 /** تأثير الزجاج: تدرّج شفاف + حدّ لامع. */
 fun Modifier.glass(
@@ -160,6 +184,19 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 row++
             }
         }
+        // علامة مائية صغيرة في أعلى يسار الشاشة (يسار فعلي في الاتجاهين)؛ لا تستقبل اللمس
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        Text(
+            "Loai Miqdadi",
+            color = Color.White.copy(alpha = 0.22f),
+            fontFamily = CairoFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            modifier = Modifier
+                .align(if (rtl) Alignment.TopEnd else Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(8.dp)
+        )
         content()
     }
 }

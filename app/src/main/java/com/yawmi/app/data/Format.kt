@@ -6,8 +6,10 @@ import java.time.LocalDateTime
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 
+/** يحوّل الأرقام إلى هندية عربية، ويبقيها لاتينية عندما تكون لغة التطبيق الإنجليزية. */
 fun String.arDigits(): String =
-    map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+    if (AppSettings.lang == "en") this
+    else map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
 fun Int.ar(): String = toString().arDigits()
 

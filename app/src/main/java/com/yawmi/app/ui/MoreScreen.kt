@@ -24,7 +24,9 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
@@ -39,8 +41,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yawmi.app.data.tr
 
-/** [route] فارغ يعني أن القسم لم يُنفَّذ بعد فيعرض «قريبًا». */
+/** [route] فارغ يعني أن القسم لم يُنفَّذ بعد فيعرض «قريبًا». العناوين بالعربية وتُترجم عبر tr(). */
 private data class Entry(val title: String, val icon: ImageVector, val route: String? = null)
 
 @Composable
@@ -52,8 +55,16 @@ fun MoreScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
             .padding(horizontal = 18.dp)
     ) {
         Spacer(Modifier.height(10.dp))
-        Text("المزيد", color = Color.White, fontFamily = TitleFont, fontSize = 28.sp)
+        Text(tr("المزيد"), color = Color.White, fontFamily = TitleFont, fontSize = 28.sp)
         Spacer(Modifier.height(16.dp))
+        Section(
+            "الحساب والإعدادات",
+            listOf(
+                Entry("الإعدادات", Icons.Filled.Settings, "settings"),
+                Entry("الحساب", Icons.Filled.Person, "account")
+            ),
+            2, onOpen
+        )
         Section("إنجازك", listOf(Entry("التقدم والنقاط", Icons.Filled.EmojiEvents)), 1, onOpen)
         Section(
             "القرآن الكريم",
@@ -84,7 +95,7 @@ fun MoreScreen(padding: PaddingValues, onOpen: (String) -> Unit) {
 @Composable
 private fun Section(title: String, items: List<Entry>, columns: Int, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
-    Text(title, color = Gold, fontFamily = TitleFont, fontSize = 20.sp)
+    Text(tr(title), color = Gold, fontFamily = TitleFont, fontSize = 20.sp)
     Spacer(Modifier.height(10.dp))
     items.chunked(columns).forEach { rowItems ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -95,7 +106,7 @@ private fun Section(title: String, items: List<Entry>, columns: Int, onOpen: (St
                     onClick = {
                         val r = e.route
                         if (r == null) {
-                            Toast.makeText(ctx, "قريبًا", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, tr("قريبًا"), Toast.LENGTH_SHORT).show()
                         } else {
                             onOpen(r)
                         }
@@ -113,7 +124,7 @@ private fun Section(title: String, items: List<Entry>, columns: Int, onOpen: (St
                         ) {
                             Icon(e.icon, null, tint = Emerald900, modifier = Modifier.align(Alignment.Center).size(26.dp))
                         }
-                        Text(e.title, color = Color.White, fontFamily = UiFont, fontSize = 13.sp)
+                        Text(tr(e.title), color = Color.White, fontFamily = UiFont, fontSize = 13.sp)
                     }
                 }
             }

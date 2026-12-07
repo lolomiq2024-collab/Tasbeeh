@@ -35,12 +35,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
+import com.yawmi.app.data.Account
+import com.yawmi.app.data.AppSettings
+import com.yawmi.app.data.tr
+import com.yawmi.app.ui.AccountScreen
 import com.yawmi.app.ui.AdhkarScreen
 import com.yawmi.app.ui.AudioScreen
 import com.yawmi.app.ui.DuasScreen
@@ -52,6 +58,7 @@ import com.yawmi.app.ui.HomeScreen
 import com.yawmi.app.ui.KhatmaScreen
 import com.yawmi.app.ui.MoreScreen
 import com.yawmi.app.ui.QuranScreen
+import com.yawmi.app.ui.SettingsScreen
 import com.yawmi.app.ui.StoriesScreen
 import com.yawmi.app.ui.TafsirScreen
 import com.yawmi.app.ui.TahfeezScreen
@@ -63,9 +70,16 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppSettings.load(this)
+        Account.load(this)
         enableEdgeToEdge()
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val dir = if (AppSettings.lang == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
+            val base = LocalDensity.current
+            CompositionLocalProvider(
+                LocalLayoutDirection provides dir,
+                LocalDensity provides Density(base.density, base.fontScale * AppSettings.fontScale)
+            ) {
                 YawmiApp()
             }
         }
@@ -112,6 +126,8 @@ fun YawmiApp() {
                     "stories" -> StoriesScreen(pad) { route = null }
                     "adhkar" -> AdhkarScreen(pad) { route = null }
                     "duas" -> DuasScreen(pad) { route = null }
+                    "settings" -> SettingsScreen(pad, { route = "account" }) { route = null }
+                    "account" -> AccountScreen(pad) { route = null }
                     else -> Unit
                 }
             } else {
@@ -157,7 +173,7 @@ fun YawmiApp() {
                     ) {
                         Icon(t.icon, null, tint = if (on) Gold else Color.White.copy(0.7f), modifier = Modifier.size(24.dp))
                         Text(
-                            t.title, color = if (on) Gold else Color.White.copy(0.7f),
+                            tr(t.title), color = if (on) Gold else Color.White.copy(0.7f),
                             fontFamily = UiFont, fontSize = 11.sp
                         )
                     }

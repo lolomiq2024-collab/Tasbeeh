@@ -1,7 +1,5 @@
 package com.yawmi.app.ui
 
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,16 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,112 +30,29 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yawmi.app.data.KhatmaStore
 import com.yawmi.app.data.QuranRepo
-import com.yawmi.app.data.Surah
 import com.yawmi.app.data.SurahNames
 import com.yawmi.app.data.ar
 import com.yawmi.app.data.locate
-import com.yawmi.app.data.stripBasmala
 
 @Composable
 fun QuranScreen(padding: PaddingValues, startSurah: Int?, startAyah: Int, onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    var retry by remember { mutableIntStateOf(0) }
-    val load = rememberLoad("quran", retry) { QuranRepo.load(ctx) }
     var open by remember { mutableStateOf(startSurah) }
-    var at by remember { mutableIntStateOf(startAyah) }
-    BackHandler(enabled = open != null) { open = null }
+    // صحيح عند القدوم من «متابعة القراءة» في الختمة
+    var resume by remember { mutableStateOf(startSurah != null) }
     val cur = open
+    if (cur != null) {
+        MushafScreen(padding, cur, resume) { open = null }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
-        SubHeader(if (cur != null) "سورة ${SurahNames[cur - 1]}" else "القرآن الكريم") {
-            if (open != null) open = null else onBack()
-        }
-        LoadView(load, { retry++ }) { surahs ->
-            if (cur == null) {
-                SurahPicker(padding) {
-                    open = it
-                    at = 0
-                }
-            } else {
-                Reader(surahs, cur, at, padding)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Reader(surahs: List<Surah>, n: Int, startAyah: Int, padding: PaddingValues) {
-    val ctx = LocalContext.current
-    val store = remember { KhatmaStore(ctx) }
-    val s = surahs[n - 1]
-    val base = remember(surahs, n) { surahs.take(n - 1).sumOf { it.ayahs.size } }
-    val total = remember(surahs) { surahs.sumOf { it.ayahs.size } }
-    var pos by remember { mutableIntStateOf(store.pos) }
-    val state = rememberLazyListState()
-    LaunchedEffect(n) {
-        if (startAyah > 0) state.scrollToItem(startAyah + 1)
-    }
-    LazyColumn(
-        state = state,
-        contentPadding = PaddingValues(
-            start = 18.dp, end = 18.dp, bottom = padding.calculateBottomPadding() + 8.dp
-        )
-    ) {
-        item {
-            Column(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (n != 1 && n != 9) {
-                    Text(
-                        "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", color = GoldSoft,
-                        fontFamily = QuranFont, fontWeight = FontWeight.Bold, fontSize = 26.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(6.dp))
-                }
-                Text(
-                    "اضغط على آية لتحديد موضع قراءتك في الختمة",
-                    color = Color.White.copy(0.55f), fontFamily = UiFont, fontSize = 12.sp
-                )
-            }
-        }
-        itemsIndexed(s.ayahs) { i, raw ->
-            val marked = pos == base + i
-            val text = if (i == 0) stripBasmala(raw, n) else raw
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (marked) Gold.copy(alpha = 0.20f) else Color.Transparent)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        val g = base + i
-                        if (g == total - 1) {
-                            store.done = store.done + 1
-                            store.pos = -1
-                            pos = -1
-                            Toast.makeText(ctx, "ما شاء الله، أتممت ختمة القرآن الكريم", Toast.LENGTH_LONG).show()
-                        } else {
-                            store.pos = g
-                            pos = g
-                        }
-                    }
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    "$text ﴿${(i + 1).ar()}﴾",
-                    color = if (marked) GoldSoft else Color.White,
-                    fontFamily = QuranFont, fontSize = 26.sp, lineHeight = 48.sp
-                )
-            }
+        SubHeader("القرآن الكريم", onBack)
+        SurahPicker(padding) {
+            resume = false
+            open = it
         }
     }
 }
